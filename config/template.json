@@ -82,6 +82,23 @@
       "ca": "",
       "username": "",
       "password": ""
+    },
+    "ai": {
+      "enable": false,
+      "provider": "openai_compatible",
+      "model": "",
+      "api_base": "https://api.openai.com/v1",
+      "api_key": "",
+      "timeout_seconds": 20,
+      "max_retries": 1,
+      "min_confidence": 0.7,
+      "screenshot_history": 1,
+      "unknown_page_enable": true,
+      "exception_diagnosis_enable": true,
+      "dry_run": true,
+      "log_payload": false,
+      "record_samples": true,
+      "sample_dir": "./log/ai"
     }
   },
   "area_boss": {

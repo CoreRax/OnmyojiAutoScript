@@ -19,6 +19,7 @@ from module.config.config import Config
 from module.device.device import Device
 from module.exception import ScriptError
 from module.logger import logger
+from module.ai.agent import AIRecoveryAgent
 from module.ocr.base_ocr import OcrMode
 from tasks.Component.Costume.costume_base import CostumeBase
 from tasks.Component.config_base import Time
@@ -46,6 +47,9 @@ class BaseTask(GlobalGameAssets, CostumeBase):
         """
         self.config = config
         self.device = device
+        if not hasattr(self.config, '_ai_agent'):
+            self.config._ai_agent = AIRecoveryAgent(self.config)
+        self.ai_agent: AIRecoveryAgent = self.config._ai_agent
 
         self.interval_timer = {}  # 这个是用来记录每个匹配的运行间隔的，用于控制运行频率
         self.animates = {}  # 保存缓存

@@ -27,6 +27,7 @@ from tasks.Restart.assets import RestartAssets
 from tasks.SixRealms.assets import SixRealmsAssets
 from tasks.base_task import BaseTask
 from tasks.ActivityShikigami.assets import ActivityShikigamiAssets
+from module.ai.types import AICandidateAction
 
 
 class GameUi(BaseTask, GameUiAssets):
@@ -116,11 +117,16 @@ class GameUi(BaseTask, GameUiAssets):
             self.device.get_orientation()
 
         timeout = Timer(10, count=20).start()
+        ai_recovery_attempted = False
         while 1:
             self.maybe_screenshot(skip_first_screenshot)
             skip_first_screenshot = False
             # 如果10S还没有到底，那么就抛出异常
             if timeout.reached():
+                if not ai_recovery_attempted and self.try_ai_recover_unknown_page():
+                    ai_recovery_attempted = True
+                    timeout = Timer(5, count=10).start()
+                    continue
                 break
             # Known pages
             for page in self.ui_pages:
@@ -150,6 +156,34 @@ class GameUi(BaseTask, GameUiAssets):
         logger.warning('Supported page: Any page with a "HOME" button on the upper-right')
         logger.critical("Please switch to a supported page before starting oas")
         raise GamePageUnknownError
+
+    def try_ai_recover_unknown_page(self) -> bool:
+        candidate_map = self._build_ai_unknown_page_candidates()
+        if not candidate_map:
+            return False
+        decision = self.ai_agent.analyze_unknown_page(
+            image=self.device.image,
+            task_name=self.config.model.running_task,
+            current_page=str(self.ui_current) if self.ui_current else None,
+            known_pages=[page.name for page in self.ui_pages],
+            candidate_actions=list(candidate_map.values()),
+        )
+        if not decision:
+            return False
+        return self.ai_agent.execute_unknown_page(decision=decision, runtime=self, candidate_map=candidate_map)
+
+    def _build_ai_unknown_page_candidates(self) -> dict[str, AICandidateAction]:
+        candidate_map: dict[str, AICandidateAction] = {}
+        for index, button in enumerate(self.ui_close):
+            if not button:
+                continue
+            key = f'candidate_{index}'
+            candidate_map[key] = AICandidateAction(
+                key=key,
+                description=f'Click known safe close or back control `{button.name}`',
+                button=button,
+            )
+        return candidate_map
 
     def ui_button_interval_reset(self, button):
         """

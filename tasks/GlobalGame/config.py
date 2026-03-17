@@ -5,6 +5,7 @@ from enum import Enum
 from pydantic import BaseModel, Field
 
 from tasks.GlobalGame.config_emergency import Emergency
+from tasks.GlobalGame.config_ai import AIConfig
 from tasks.Component.config_base import ConfigBase
 from tasks.Component.Costume.config import CostumeConfig
 
@@ -27,4 +28,4 @@ class GlobalGame(BaseModel):
     emergency: Emergency = Field(default_factory=Emergency)
     costume_config: CostumeConfig = Field(default_factory=CostumeConfig)
     team_flow: TeamFlow = Field(default_factory=TeamFlow)
-
+    ai: AIConfig = Field(default_factory=AIConfig)
