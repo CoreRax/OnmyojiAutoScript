@@ -35,6 +35,8 @@ from module.base.decorator import del_cached_property
 from module.logger import logger
 from module.exception import *
 from module.server.i18n import I18n
+from module.ai.agent import AIRecoveryAgent
+from module.ai.types import AIActionType
 
 
 
@@ -89,6 +91,10 @@ class Script:
         :return:
         """
         return None
+
+    @cached_property
+    def ai_agent(self) -> AIRecoveryAgent:
+        return AIRecoveryAgent(self.config)
 
     def save_error_log(self):
         """
@@ -366,6 +372,30 @@ class Script:
         if analyse_type == AnalyzeType.SoulOverflow:
             self.config.task_call('SoulsTidy')
             time.sleep(1)
+            return
+
+        decision = self.ai_agent.diagnose_exception(
+            image=image,
+            command=command,
+            exception_name=type(e).__name__,
+            recent_actions=list(getattr(self.device, 'click_record', [])),
+        )
+        if not decision:
+            return
+        if decision.action == AIActionType.TASK_CALL and decision.target_task:
+            self.config.task_call(decision.target_task)
+            time.sleep(1)
+            return
+        if decision.action == AIActionType.GOTO_MAIN:
+            self.config.task_call('GotoMain')
+            time.sleep(1)
+            return
+        if decision.action == AIActionType.RESTART_GAME:
+            self.config.task_call('Restart')
+            time.sleep(1)
+            return
+        if decision.action == AIActionType.REQUEST_HUMAN_TAKEOVER:
+            raise RequestHumanTakeover(decision.reason or 'AI requested human takeover')
 
     def run(self, command: str) -> bool:
         """
